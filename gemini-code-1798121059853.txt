@@ -1,0 +1,136 @@
+mkdir C:\korbkhanh-2027-bot
+cd /d C:\korbkhanh-2027-bot
+
+(
+echo {
+echo   "name": "korbkhanh-2027-bot",
+echo   "version": "1.0.0",
+echo   "type": "module",
+echo   "scripts": {
+echo     "start": "node bot.js"
+echo   },
+echo   "dependencies": {
+echo     "express": "^4.21.0"
+echo   }
+echo }
+) > package.json
+
+(
+echo import crypto from "crypto";
+echo import express from "express";
+echo.
+echo const BOT_TOKEN = process.env.BOT_TOKEN;
+echo const MINI_APP_URL = process.env.MINI_APP_URL ^|^| "https://example.com/";
+echo const ADMIN_USERNAME = process.env.ADMIN_USERNAME ^|^| "admin";
+echo const ADMIN_CHAT_ID = String^(process.env.ADMIN_CHAT_ID ^|^| ""^);
+echo.
+echo const paidUsers = new Set^(
+echo   ^(process.env.PAID_USERS ^|^| ""^).split^(","^).map^(s =^> s.trim^(^)^).filter^(Boolean^)
+echo ^);
+echo.
+echo const app = express^(^);
+echo app.use^(express.json^(^)^);
+echo.
+echo app.use^(^(req, res, next^) =^> {
+echo   res.setHeader^("Access-Control-Allow-Origin", "*"^);
+echo   res.setHeader^("Access-Control-Allow-Headers", "Content-Type"^);
+echo   res.setHeader^("Access-Control-Allow-Methods", "GET,POST,OPTIONS"^);
+echo   if ^(req.method === "OPTIONS"^) return res.sendStatus^(204^);
+echo   next^(^);
+echo }^);
+echo.
+echo async function tg^(method, payload^) {
+echo   const res = await fetch^(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+echo     method: "POST",
+echo     headers: { "Content-Type": "application/json" },
+echo     body: JSON.stringify^(payload^),
+echo   }^);
+echo   return res.json^(^);
+echo }
+echo.
+echo function verifyInitData^(initData, botToken^) {
+echo   if ^(!initData ^|^| !botToken^) return null;
+echo   const params = new URLSearchParams^(initData^);
+echo   const hash = params.get^("hash"^);
+echo   if ^(!hash^) return null;
+echo   params.delete^("hash"^);
+echo   const dataCheckString = [...params.entries^(^)].sort^(^([a], [b]^) =^> a.localeCompare^(b^)^).map^(^([k, v]^) =^> `${k}=${v}`^).join^("\n"^);
+echo   const secretKey = crypto.createHmac^("sha256", "WebAppData"^).update^(botToken^).digest^(^);
+echo   const computedHash = crypto.createHmac^("sha256", secretKey^).update^(dataCheckString^).digest^("hex"^);
+echo   if ^(computedHash !== hash^) return null;
+echo   const userRaw = params.get^("user"^);
+echo   return userRaw ? JSON.parse^(userRaw^) : null;
+echo }
+echo.
+echo app.get^("/", ^(_req, res^) =^> res.status^(200^).send^("OK - ត្រៀមប្រឡងក្របខណ្ឌ ២០២៧ Bot"^)^);
+echo.
+echo app.post^("/api/check-access", ^(req, res^) =^> {
+echo   const user = verifyInitData^(req.body?.initData, BOT_TOKEN^);
+echo   if ^(!user?.id^) return res.status^(401^).json^({ ok: false, error: "Invalid initData" }^);
+echo   const userId = String^(user.id^);
+echo   res.json^({ ok: true, userId, firstName: user.first_name ^|^| "", isPaid: paidUsers.has^(userId^) }^);
+echo }^);
+echo.
+echo app.post^("/webhook", async ^(req, res^) =^> {
+echo   const update = req.body;
+echo   const msg = update?.message;
+echo   if ^(msg?.text^) {
+echo     const chatId = msg.chat.id;
+echo     const fromId = String^(msg.from?.id ^|^| ""^);
+echo     const text = msg.text.trim^(^);
+echo     if ^(text === "/start"^) {
+echo       const name = msg.from?.first_name ^|^| "អ្នកសិក្សា";
+echo       await tg^("sendMessage", {
+echo         chat_id: chatId,
+echo         text: `សួស្តី ${name}! ស្វាគមន៍មកកាន់ *ត្រៀមប្រឡងក្របខណ្ឌ ២០២៧* 📚\nTelegram ID: \`${fromId}\``,
+echo         parse_mode: "Markdown",
+echo         reply_markup: {
+echo           inline_keyboard: [
+echo             [{ text: "📖 បើកសៀវភៅឌីជីថល", web_app: { url: MINI_APP_URL } }],
+echo             [{ text: "💳 ទិញកញ្ចប់ពេញលេញ (KHQR)", callback_data: "buy_full" }]
+echo           ]
+echo         }
+echo       }^);
+echo     }
+echo     if ^(text.startsWith^("/grant "^) ^&^& ADMIN_CHAT_ID ^&^& fromId === ADMIN_CHAT_ID^) {
+echo       const targetId = text.split^(/\s+/^)[1]?.trim^(^);
+echo       if ^(targetId^) {
+echo         paidUsers.add^(targetId^);
+echo         await tg^("sendMessage", { chat_id: chatId, text: `✅ បានបើកសិទ្ធិឱ្យ User ID: \`${targetId}\``, parse_mode: "Markdown" }^);
+echo       }
+echo     }
+echo   }
+echo   if ^(update?.callback_query?.data === "buy_full"^) {
+echo     const cq = update.callback_query;
+echo     await tg^("answerCallbackQuery", { callback_query_id: cq.id }^);
+echo     await tg^("sendMessage", { chat_id: cq.message.chat.id, text: `ផ្ញើវិក្កយបត្រ KHQR ទៅ @${ADMIN_USERNAME} ជាមួយ ID: \`${cq.from.id}\``, parse_mode: "Markdown" }^);
+echo   }
+echo   res.sendStatus^(200^);
+echo }^);
+echo.
+echo const PORT = process.env.PORT ^|^| 3000;
+echo app.listen^(PORT, ^(^) =^> console.log^(`Bot server listening on ${PORT}`^)^);
+) > bot.js
+
+(
+echo services:
+echo   - type: web
+echo     name: korbkhanh-2027-bot
+echo     runtime: node
+echo     plan: free
+echo     buildCommand: npm install
+echo     startCommand: npm start
+echo     envVars:
+echo       - key: BOT_TOKEN
+echo         sync: false
+echo       - key: MINI_APP_URL
+echo         sync: false
+echo       - key: ADMIN_USERNAME
+echo         sync: false
+echo       - key: ADMIN_CHAT_ID
+echo         sync: false
+echo       - key: PAID_USERS
+echo         sync: false
+) > render.yaml
+
+explorer .
